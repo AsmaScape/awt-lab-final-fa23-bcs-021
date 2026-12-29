@@ -26,6 +26,12 @@ export default function HomePage() {
             My bookings
           </Link>
         </div>
+        <p className="mt-5 text-white/90">
+          New here?{" "}
+          <Link href="/register" className="font-semibold text-white underline">
+            Create a student account
+          </Link>
+        </p>
       </section>
 
       <section className="mt-14">
