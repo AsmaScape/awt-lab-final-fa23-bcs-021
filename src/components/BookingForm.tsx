@@ -1,0 +1,112 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { RequestError } from "@/lib/client";
+import { formatDate, seatsLabel } from "@/lib/format";
+import type { CampusEvent, NewBooking } from "@/lib/types";
+
+const MAX_SEATS = 10;
+
+type Props = {
+  events: CampusEvent[];
+  onSubmit: (booking: NewBooking) => void;
+  pending?: boolean;
+  error?: Error | null;
+  defaultEventId?: string;
+};
+
+function seatsLeft(error: Error): number | null {
+  const details = error instanceof RequestError ? (error.details as { seatsAvailable?: number } | undefined) : undefined;
+  return details?.seatsAvailable ?? null;
+}
+
+export function BookingForm({ events, onSubmit, pending = false, error, defaultEventId = "" }: Props) {
+  const [eventId, setEventId] = useState(defaultEventId);
+  const [seats, setSeats] = useState("1");
+  const [invalid, setInvalid] = useState<{ event?: string; seats?: string }>({});
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const count = Number(seats);
+    const problems: typeof invalid = {};
+    if (!eventId) problems.event = "Choose an event.";
+    if (!Number.isInteger(count) || count < 1 || count > MAX_SEATS) {
+      problems.seats = `Enter a whole number from 1 to ${MAX_SEATS}.`;
+    }
+    setInvalid(problems);
+    // Whether enough seats are left is the API's decision (409), because only it has the live count.
+    if (!problems.event && !problems.seats) onSubmit({ resourceId: eventId, seats: count });
+  }
+
+  const left = error ? seatsLeft(error) : null;
+
+  return (
+    <form onSubmit={handleSubmit} noValidate aria-label="Reserve seats" className="space-y-4">
+      <div>
+        <label htmlFor="event" className="mb-1 block font-medium">
+          Event
+        </label>
+        <select
+          id="event"
+          value={eventId}
+          onChange={(e) => setEventId(e.target.value)}
+          aria-invalid={Boolean(invalid.event)}
+          aria-describedby={invalid.event ? "event-error" : undefined}
+          className="field"
+        >
+          <option value="">Choose an event</option>
+          {events.map((event) => (
+            <option key={event.id} value={event.id}>
+              {event.title} ({formatDate(event.startsAt)}, {seatsLabel(event.seatsAvailable, event.capacity).toLowerCase()})
+            </option>
+          ))}
+        </select>
+        {invalid.event && (
+          <p id="event-error" role="alert" className="mt-1 text-sm text-danger">
+            {invalid.event}
+          </p>
+        )}
+      </div>
+
+      <div>
+        <label htmlFor="seats" className="mb-1 block font-medium">
+          Seats
+        </label>
+        <input
+          id="seats"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_SEATS}
+          value={seats}
+          onChange={(e) => setSeats(e.target.value)}
+          aria-invalid={Boolean(invalid.seats)}
+          aria-describedby={invalid.seats ? "seats-error" : undefined}
+          className="field max-w-28"
+        />
+        {invalid.seats && (
+          <p id="seats-error" role="alert" className="mt-1 text-sm text-danger">
+            {invalid.seats}
+          </p>
+        )}
+      </div>
+
+      {error && (
+        <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-danger">
+          <p className="font-semibold">{error.message}</p>
+          {left !== null && (
+            <p className="mt-1 text-sm">
+              {left > 0
+                ? `Only ${left} ${left === 1 ? "seat is" : "seats are"} available. Ask for fewer seats, or choose another event.`
+                : "This event is fully booked. Choose another event."}
+            </p>
+          )}
+        </div>
+      )}
+
+      <button className="btn w-full" disabled={pending}>
+        {pending ? "Reserving…" : "Reserve seats"}
+      </button>
+    </form>
+  );
+}

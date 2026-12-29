@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# examples hold no secrets
+!.env.example
+/test-results/
+/playwright-report/
+node_modules/
