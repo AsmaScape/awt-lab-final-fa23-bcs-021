@@ -29,6 +29,8 @@ async function getEvent(id: string): Promise<CampusEvent> {
   }
 }
 
+const hasStarted = (event: CampusEvent) => new Date(event.startsAt).getTime() <= Date.now();
+
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -38,6 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ResourcePage({ params }: Props) {
   const event = await getEvent((await params).id);
   const full = event.seatsAvailable <= 0;
+  const started = hasStarted(event);
   const facts = [
     ["Date", formatDate(event.startsAt)],
     ["Time", `${formatTime(event.startsAt)} to ${formatTime(event.endsAt)}`],
@@ -64,10 +67,12 @@ export default async function ResourcePage({ params }: Props) {
             ))}
           </dl>
           <div className="border-t-2 border-dashed border-line p-5">
-            <p className={`font-display text-xl font-bold ${full ? "text-danger" : "text-ok"}`}>
-              {seatsLabel(event.seatsAvailable, event.capacity)}
+            <p className={`font-display text-xl font-bold ${full || started ? "text-danger" : "text-ok"}`}>
+              {started ? "Booking closed" : seatsLabel(event.seatsAvailable, event.capacity)}
             </p>
-            {full ? (
+            {started ? (
+              <p className="mt-2 text-muted">This event has already started.</p>
+            ) : full ? (
               <p className="mt-2 text-muted">This event is fully booked. Seats reopen if someone cancels.</p>
             ) : (
               <Link href={`/dashboard?event=${event.id}`} className="btn mt-4 w-full">

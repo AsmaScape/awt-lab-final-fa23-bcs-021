@@ -35,6 +35,13 @@ test('resources: public, paginated and searchable', async () => {
   assert.equal((await ctx.api().get('/api/v1/resources?page=0')).status, 422);
 });
 
+test('resources: an event that has started is no longer listed, but its page still works', async () => {
+  const ev = await find('Photography');
+  await ctx.pool.query("UPDATE events SET starts_at = now() - interval '1 hour' WHERE id = $1", [ev.id]);
+  assert.equal(await find('Photography'), undefined);
+  assert.equal((await ctx.api().get(`/api/v1/resources/${ev.id}`)).status, 200);
+});
+
 test('resources/:id: 200, and 404 for unknown or malformed ids', async () => {
   const ev = await find('Quiz');
   assert.equal((await ctx.api().get(`/api/v1/resources/${ev.id}`)).body.data.title, 'Annual Tech Quiz');

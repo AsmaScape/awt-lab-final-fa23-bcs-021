@@ -30,6 +30,8 @@ test("student1 logs in, creates a booking and sees it in the list", async ({ pag
   expect((await saved).status()).toBe(201);
   await expect(mine).toHaveCount(before + 1);
 
+  await expect(page.getByText(/Reserved 1 seat for Mobile App Showcase/)).toBeVisible();
+
   // Still there after a reload, so it was really stored and is not only the optimistic entry
   await page.reload();
   await expect(mine).toHaveCount(before + 1);

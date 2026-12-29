@@ -12,7 +12,8 @@ const router = express.Router();
 router.get('/', async (req, res) => {
   const { page, limit, q } = parse(schemas.resourceQuery, req.query, 422);
   const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`; // treat % and _ in the search text literally
-  const where = 'WHERE title ILIKE $1 OR venue ILIKE $1 OR description ILIKE $1';
+  // Only events that can still be booked; a started event stays reachable by its own URL.
+  const where = 'WHERE starts_at > now() AND (title ILIKE $1 OR venue ILIKE $1 OR description ILIKE $1)';
   const [{ rows: count }, { rows }] = await Promise.all([
     db.query(`SELECT COUNT(*)::int AS total FROM events ${where}`, [pattern]),
     db.query(`SELECT * FROM events ${where} ORDER BY starts_at ASC, id ASC LIMIT $2 OFFSET $3`, [pattern, limit, (page - 1) * limit]),

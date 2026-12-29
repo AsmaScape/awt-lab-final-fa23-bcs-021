@@ -1,17 +1,26 @@
 "use client";
 
+import Link from "next/link";
+import { RequestError } from "@/lib/client";
 import { isOptimistic, useCreateBooking, useEvents, useMyBookings } from "@/lib/bookings";
 import { formatDate } from "@/lib/format";
 import { BookingForm } from "./BookingForm";
 import { StatusBadge } from "./StatusBadge";
 
-function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+function LoadError({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  const signedOut = error instanceof RequestError && error.status === 401;
   return (
     <div role="alert" className="rounded-lg bg-danger-soft p-4 text-danger">
-      <p>{message}</p>
-      <button type="button" onClick={onRetry} className="mt-2 min-h-11 cursor-pointer font-semibold underline">
-        Try again
-      </button>
+      <p>{error.message}</p>
+      {signedOut ? (
+        <Link href="/login?callbackUrl=/dashboard" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">
+          Log in again
+        </Link>
+      ) : (
+        <button type="button" onClick={onRetry} className="mt-2 min-h-11 cursor-pointer font-semibold underline">
+          Try again
+        </button>
+      )}
     </div>
   );
 }
@@ -30,7 +39,7 @@ export function BookingsPanel({ defaultEventId }: { defaultEventId?: string }) {
         {events.isPending ? (
           <p role="status">Loading events…</p>
         ) : events.isError ? (
-          <LoadError message={events.error.message} onRetry={() => events.refetch()} />
+          <LoadError error={events.error} onRetry={() => events.refetch()} />
         ) : (
           <BookingForm
             events={events.data}
@@ -38,6 +47,7 @@ export function BookingsPanel({ defaultEventId }: { defaultEventId?: string }) {
             onSubmit={(input) => create.mutate(input)}
             pending={create.isPending}
             error={create.error}
+            success={create.data && `Reserved ${create.data.data.seats} ${create.data.data.seats === 1 ? "seat" : "seats"} for ${create.data.data.eventTitle}. Staff will confirm it soon.`}
           />
         )}
       </section>
@@ -55,7 +65,7 @@ export function BookingsPanel({ defaultEventId }: { defaultEventId?: string }) {
               ))}
             </div>
           ) : bookings.isError ? (
-            <LoadError message={bookings.error.message} onRetry={() => bookings.refetch()} />
+            <LoadError error={bookings.error} onRetry={() => bookings.refetch()} />
           ) : bookings.data.length === 0 ? (
             <p className="panel p-6 text-muted">You have no bookings yet. Choose an event in the form to make your first one.</p>
           ) : (

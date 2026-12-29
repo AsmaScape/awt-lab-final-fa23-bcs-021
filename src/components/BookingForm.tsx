@@ -12,6 +12,7 @@ type Props = {
   onSubmit: (booking: NewBooking) => void;
   pending?: boolean;
   error?: Error | null;
+  success?: string;
   defaultEventId?: string;
 };
 
@@ -20,7 +21,7 @@ function seatsLeft(error: Error): number | null {
   return details?.seatsAvailable ?? null;
 }
 
-export function BookingForm({ events, onSubmit, pending = false, error, defaultEventId = "" }: Props) {
+export function BookingForm({ events, onSubmit, pending = false, error, success, defaultEventId = "" }: Props) {
   const [eventId, setEventId] = useState(defaultEventId);
   const [seats, setSeats] = useState("1");
   const [invalid, setInvalid] = useState<{ event?: string; seats?: string }>({});
@@ -38,6 +39,7 @@ export function BookingForm({ events, onSubmit, pending = false, error, defaultE
     if (!problems.event && !problems.seats) onSubmit({ resourceId: eventId, seats: count });
   }
 
+  const selected = events.find((event) => event.id === eventId);
   const left = error ? seatsLeft(error) : null;
 
   return (
@@ -57,10 +59,15 @@ export function BookingForm({ events, onSubmit, pending = false, error, defaultE
           <option value="">Choose an event</option>
           {events.map((event) => (
             <option key={event.id} value={event.id}>
-              {event.title} ({formatDate(event.startsAt)}, {seatsLabel(event.seatsAvailable, event.capacity).toLowerCase()})
+              {event.title}{event.seatsAvailable <= 0 && " (full)"}
             </option>
           ))}
         </select>
+        {selected && (
+          <p className="mt-1 text-sm text-muted">
+            {formatDate(selected.startsAt)}, {selected.venue}. {seatsLabel(selected.seatsAvailable, selected.capacity)}.
+          </p>
+        )}
         {invalid.event && (
           <p id="event-error" role="alert" className="mt-1 text-sm text-danger">
             {invalid.event}
@@ -102,6 +109,12 @@ export function BookingForm({ events, onSubmit, pending = false, error, defaultE
             </p>
           )}
         </div>
+      )}
+
+      {success && (
+        <p role="status" className="rounded-lg bg-ok-soft p-3 text-ok">
+          {success}
+        </p>
       )}
 
       <button className="btn w-full" disabled={pending}>
