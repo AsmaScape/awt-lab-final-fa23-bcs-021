@@ -2,8 +2,10 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import { requestJson } from "@/lib/client";
 import type { BookingStatus } from "@/lib/types";
+import { useHydrated } from "@/lib/useHydrated";
 
 /** The forward-only lifecycle, mirrored from the API (which enforces it). */
 const next: Record<BookingStatus, { status: BookingStatus; label: string }[]> = {
@@ -21,10 +23,12 @@ const next: Record<BookingStatus, { status: BookingStatus; label: string }[]> = 
 
 export function StatusActions({ id, status, label }: { id: string; status: BookingStatus; label: string }) {
   const router = useRouter();
+  const hydrated = useHydrated();
+  const [refreshing, startRefresh] = useTransition(); // busy until the new status is on screen
   const change = useMutation({
     mutationFn: (target: BookingStatus) =>
       requestJson(`/api/staff/bookings/${id}`, { method: "PATCH", body: { status: target } }),
-    onSettled: () => router.refresh(),
+    onSettled: () => startRefresh(() => router.refresh()),
   });
 
   if (next[status].length === 0) return <span className="text-sm text-muted">No further changes</span>;
@@ -35,7 +39,7 @@ export function StatusActions({ id, status, label }: { id: string; status: Booki
           <button
             key={action.status}
             type="button"
-            disabled={change.isPending}
+            disabled={!hydrated || change.isPending || refreshing}
             onClick={() => change.mutate(action.status)}
             aria-label={`${action.label} ${label}`}
             className="btn-quiet px-3 text-sm"

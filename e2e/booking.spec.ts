@@ -61,4 +61,11 @@ test("/staff is closed to students and open to staff", async ({ page }) => {
   await page.goto("/login");
   await login(page, "staff1");
   await expect(page.getByRole("heading", { name: "Manage bookings" })).toBeVisible();
+
+  // Staff move the newest pending booking (made by the first test) forward
+  const row = page.getByRole("row").filter({ hasText: "Mobile App Showcase" }).filter({ hasText: "pending" }).first();
+  const pending = page.getByRole("row").filter({ hasText: "pending" });
+  const before = await pending.count();
+  await row.getByRole("button", { name: /^Confirm/ }).click();
+  await expect(pending).toHaveCount(before - 1);
 });

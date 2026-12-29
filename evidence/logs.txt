@@ -19,3 +19,17 @@ Transfer-Encoding: chunked
 
 --- Booking API log, same request ---
 {"level":30,"time":1798583037286,"pid":37824,"hostname":"LAPTOP-C56Q9PT0","name":"booking-api","correlationId":"exam-FA23-BCS-021","method":"GET","path":"/api/v1/health","status":200,"durationMs":4,"msg":"api request"}
+
+
+=== Live site on Vercel ===
+$ curl -i -H "x-correlation-id: exam-FA23-BCS-021" https://awt-lab-final-fa23-bcs-021.vercel.app/api/health
+
+HTTP/1.1 200 OK
+Date: Tue, 29 Dec 2026 23:23:54 GMT
+X-Correlation-Id: exam-FA23-BCS-021
+{"status":"healthy","uptime":78,"timestamp":"2026-12-29T23:23:54.098Z","dependencies":{"api":"up"}}
+
+--- Vercel runtime log, one request ---
+{"level":30,"time":"2026-12-29T23:23:53.891Z","pid":7,"hostname":"169.254.72.47","name":"booking-web","correlationId":"exam-FA23-BCS-021","method":"GET","path":"/api/health","msg":"request received"}
+{"level":30,"time":"2026-12-29T23:23:54.098Z","pid":8,"hostname":"169.254.33.93","name":"booking-web","correlationId":"exam-FA23-BCS-021","dependency":"api","state":"up","status":200,"msg":"dependency checked"}
+{"level":30,"time":"2026-12-29T23:23:54.098Z","pid":8,"hostname":"169.254.33.93","name":"booking-web","correlationId":"exam-FA23-BCS-021","method":"GET","path":"/api/health","status":200,"durationMs":86,"msg":"request completed"}

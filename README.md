@@ -4,6 +4,10 @@
 
 Variant: last digit 1, 1 mod 4 = **Variant 1**. Resource (A) = Event, Booking (B) = Reservation, 409 rule = "No seats left".
 
+- **Live site:** https://awt-lab-final-fa23-bcs-021.vercel.app
+- **Live health check:** https://awt-lab-final-fa23-bcs-021.vercel.app/api/health
+- **API:** https://awt-final-api-fa23-bcs-021.vercel.app/api/v1/resources
+
 | Folder | Contents |
 |---|---|
 | `src/` | Next.js 16 frontend (App Router, TypeScript, Tailwind CSS) |
@@ -61,6 +65,10 @@ The same ID is in the response header, in every log line for the request, and in
 | `NEXTAUTH_URL` | frontend | Needed locally only; Vercel sets the host |
 | `DATABASE_URL`, `JWT_SECRET` | backend | `JWT_SECRET` is required in production |
 | `REDIS_URL` | backend | Optional. Set it to empty to run without a cache |
+
+## Deployment
+
+Two Vercel projects are deployed from this repository: the Next.js app (root folder) and the API (`backend/`), which uses a Neon PostgreSQL database. `API_BASE_URL` and all secrets are stored in the Vercel project settings, not in the code. To run the end-to-end tests against the live site, set `E2E_BASE_URL` to its URL.
 
 ## Changes to the midterm API
 
