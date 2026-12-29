@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { RequestError } from "@/lib/client";
+import { useHydrated } from "@/lib/useHydrated";
 import { formatDate, seatsLabel } from "@/lib/format";
 import type { CampusEvent, NewBooking } from "@/lib/types";
 
@@ -10,6 +11,9 @@ const MAX_SEATS = 10;
 type Props = {
   events: CampusEvent[];
   onSubmit: (booking: NewBooking) => void;
+  /** Offered after the API answers that there are not enough seats. */
+  onJoinWaitlist?: (booking: NewBooking) => void;
+  joining?: boolean;
   pending?: boolean;
   error?: Error | null;
   success?: string;
@@ -21,7 +25,7 @@ function seatsLeft(error: Error): number | null {
   return details?.seatsAvailable ?? null;
 }
 
-export function BookingForm({ events, onSubmit, pending = false, error, success, defaultEventId = "" }: Props) {
+export function BookingForm({ events, onSubmit, onJoinWaitlist, joining = false, pending = false, error, success, defaultEventId = "" }: Props) {
   const [eventId, setEventId] = useState(defaultEventId);
   const [seats, setSeats] = useState("1");
   const [invalid, setInvalid] = useState<{ event?: string; seats?: string }>({});
@@ -41,11 +45,12 @@ export function BookingForm({ events, onSubmit, pending = false, error, success,
 
   const selected = events.find((event) => event.id === eventId);
   const left = error ? seatsLeft(error) : null;
+  const hydrated = useHydrated();
 
   return (
     <form onSubmit={handleSubmit} noValidate aria-label="Reserve seats" className="space-y-4">
       <div>
-        <label htmlFor="event" className="mb-1 block font-medium">
+        <label htmlFor="event" className="label">
           Event
         </label>
         <select
@@ -76,7 +81,7 @@ export function BookingForm({ events, onSubmit, pending = false, error, success,
       </div>
 
       <div>
-        <label htmlFor="seats" className="mb-1 block font-medium">
+        <label htmlFor="seats" className="label">
           Seats
         </label>
         <input
@@ -105,8 +110,18 @@ export function BookingForm({ events, onSubmit, pending = false, error, success,
             <p className="mt-1 text-sm">
               {left > 0
                 ? `Only ${left} ${left === 1 ? "seat is" : "seats are"} available. Ask for fewer seats, or choose another event.`
-                : "This event is fully booked. Choose another event."}
+                : "This event is fully booked. Join the waitlist, or choose another event."}
             </p>
+          )}
+          {left !== null && onJoinWaitlist && (
+            <button
+              type="button"
+              disabled={joining}
+              onClick={() => onJoinWaitlist({ resourceId: eventId, seats: Number(seats) })}
+              className="btn-quiet mt-3 w-full"
+            >
+              {joining ? "Joining…" : `Join the waitlist for ${seats} ${seats === "1" ? "seat" : "seats"}`}
+            </button>
           )}
         </div>
       )}
@@ -117,7 +132,7 @@ export function BookingForm({ events, onSubmit, pending = false, error, success,
         </p>
       )}
 
-      <button className="btn w-full" disabled={pending}>
+      <button className="btn w-full" disabled={pending || !hydrated}>
         {pending ? "Reserving…" : "Reserve seats"}
       </button>
     </form>

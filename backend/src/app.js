@@ -38,6 +38,8 @@ function createApp() {
   // Final-exam contract: public catalogue, role checks per booking route.
   api.use('/resources', require('./routes/resources'));
   api.use('/bookings', authenticate, require('./routes/bookings'));
+  api.use('/waitlist', authenticate, authorize('student'), require('./routes/waitlist'));
+  api.use('/insights', authenticate, authorize('staff', 'admin'), require('./routes/insights'));
   // Everything below requires a valid JWT.
   api.use('/events', authenticate, require('./routes/events'));
   api.use('/reservations', authenticate, require('./routes/reservations'));

@@ -16,7 +16,7 @@ const { toEvent, toReservation, toSeatsChanged } = require('../lib/mappers');
 const { badRequest, notFound, conflict } = require('../lib/errors');
 const { ACTIVE } = require('../lib/transitions');
 const { authorize } = require('../middleware/auth');
-const { createReservation } = require('../services/reservations');
+const { createReservation, promoteWaitlist } = require('../services/reservations');
 
 const router = express.Router();
 const staffOnly = authorize('staff', 'admin');
@@ -49,9 +49,9 @@ router.get('/:id', async (req, res) => {
 router.post('/', staffOnly, async (req, res) => {
   const b = parse(schemas.createEvent, req.body);
   const { rows } = await db.query(
-    `INSERT INTO events (title, description, venue, starts_at, ends_at, capacity, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-    [b.title, b.description, b.venue, b.startsAt, b.endsAt, b.capacity, req.user.id],
+    `INSERT INTO events (title, description, venue, starts_at, ends_at, capacity, created_by, category)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+    [b.title, b.description, b.venue, b.startsAt, b.endsAt, b.capacity, req.user.id, b.category],
   );
   const event = rows[0];
   await cache.invalidateCatalogue();
@@ -82,11 +82,12 @@ router.patch('/:id', staffOnly, async (req, res) => {
     const { rows: updated } = await client.query(
       `UPDATE events SET
          title = COALESCE($2, title), description = COALESCE($3, description), venue = COALESCE($4, venue),
-         starts_at = $5, ends_at = $6, capacity = COALESCE($7, capacity), updated_at = now()
+         starts_at = $5, ends_at = $6, capacity = COALESCE($7, capacity),
+         category = COALESCE($8, category), updated_at = now()
        WHERE id = $1 RETURNING *`,
-      [id, b.title ?? null, b.description ?? null, b.venue ?? null, startsAt, endsAt, b.capacity ?? null],
+      [id, b.title ?? null, b.description ?? null, b.venue ?? null, startsAt, endsAt, b.capacity ?? null, b.category ?? null],
     );
-    return updated[0];
+    return promoteWaitlist(client, updated[0]); // more seats may let waiting students in
   });
 
   await cache.invalidateCatalogue();

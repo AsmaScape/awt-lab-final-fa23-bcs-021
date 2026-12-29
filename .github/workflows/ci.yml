@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: booking, POSTGRES_PASSWORD: booking, POSTGRES_DB: booking_final }
+        ports: ["5441:5432"]
+        options: --health-cmd "pg_isready -U booking" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6391:6379"]
+    env:
+      API_BASE_URL: http://localhost:4000/api/v1
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: only-used-by-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: "**/package-lock.json"
+      - run: npm ci
+      - run: npm ci
+        working-directory: backend
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: API tests
+        run: npm test
+        working-directory: backend
+      - run: npm run db:seed
+        working-directory: backend
+      - run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: npm run test:e2e

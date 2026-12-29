@@ -12,10 +12,37 @@ const { isStaff } = require('../middleware/auth');
 
 const SELECT_JOINED = `
   SELECT r.*, e.title AS event_title, e.starts_at AS event_starts_at,
+         e.ends_at AS event_ends_at, e.venue AS event_venue,
          u.name AS student_name, u.email AS student_email
     FROM reservations r
     JOIN events e ON e.id = r.event_id
     JOIN users  u ON u.id = r.student_id`;
+
+/**
+ * Give free seats to waiting students, oldest entry first. An entry that needs more seats than
+ * are free is skipped, so one large group does not block everyone behind it.
+ * Must run in the transaction that freed the seats, with the event row already locked.
+ */
+async function promoteWaitlist(client, event) {
+  const { rows: waiting } = await client.query(
+    `SELECT w.* FROM waitlist w JOIN events e ON e.id = w.event_id
+      WHERE w.event_id = $1 AND e.starts_at > now() ORDER BY w.created_at, w.id`, [event.id],
+  );
+  let free = event.capacity - event.seats_reserved;
+  for (const entry of waiting.filter(() => free > 0)) {
+    if (entry.seats > free) continue;
+    free -= entry.seats;
+    await client.query('DELETE FROM waitlist WHERE id = $1', [entry.id]);
+    await client.query(
+      'INSERT INTO reservations (event_id, student_id, seats, from_waitlist) VALUES ($1, $2, $3, true)',
+      [event.id, entry.student_id, entry.seats],
+    );
+  }
+  const { rows } = await client.query(
+    'UPDATE events SET seats_reserved = capacity - $2 WHERE id = $1 RETURNING *', [event.id, free],
+  );
+  return rows[0];
+}
 
 /** Reserve seats for a student. Throws 409 NO_SEATS_LEFT when the event cannot fit them. */
 async function createReservation(user, eventId, seats) {
@@ -54,6 +81,8 @@ async function createReservation(user, eventId, seats) {
     ...reservation,
     event_title: event.title,
     event_starts_at: event.starts_at,
+    event_ends_at: event.ends_at,
+    event_venue: event.venue,
     student_name: user.name,
     student_email: user.email,
   });
@@ -91,7 +120,7 @@ async function changeStatus(user, id, target) {
         `UPDATE events SET seats_reserved = seats_reserved - $2, updated_at = now() WHERE id = $1 RETURNING *`,
         [current.event_id, current.seats],
       );
-      event = ev[0];
+      event = await promoteWaitlist(client, ev[0]);
     } else {
       const { rows: ev } = await client.query('SELECT * FROM events WHERE id = $1', [current.event_id]);
       event = ev[0];
@@ -111,4 +140,4 @@ async function changeStatus(user, id, target) {
   return dto;
 }
 
-module.exports = { SELECT_JOINED, createReservation, changeStatus };
+module.exports = { SELECT_JOINED, createReservation, changeStatus, promoteWaitlist };

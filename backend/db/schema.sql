@@ -62,3 +62,22 @@ CREATE INDEX IF NOT EXISTS idx_events_starts_at        ON events(starts_at);
 CREATE INDEX IF NOT EXISTS idx_reservations_event      ON reservations(event_id);
 CREATE INDEX IF NOT EXISTS idx_reservations_student    ON reservations(student_id);
 CREATE INDEX IF NOT EXISTS idx_reservations_status     ON reservations(status);
+
+-- Final exam extras -------------------------------------------------------------------------
+ALTER TABLE events ADD COLUMN IF NOT EXISTS category VARCHAR(30) NOT NULL DEFAULT 'Seminar';
+
+-- Random code printed on the ticket as a QR code and checked at the door.
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS ticket_code VARCHAR(10) NOT NULL
+  DEFAULT upper(encode(gen_random_bytes(5), 'hex'));
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS from_waitlist BOOLEAN NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_ticket ON reservations(ticket_code);
+
+-- One waiting place per student per event; first come, first served by created_at.
+CREATE TABLE IF NOT EXISTS waitlist (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id    UUID        NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  student_id  UUID        NOT NULL REFERENCES users(id),
+  seats       INTEGER     NOT NULL CHECK (seats BETWEEN 1 AND 10),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (event_id, student_id)
+);

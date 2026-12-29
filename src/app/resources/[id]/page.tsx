@@ -42,6 +42,7 @@ export default async function ResourcePage({ params }: Props) {
   const full = event.seatsAvailable <= 0;
   const started = hasStarted(event);
   const facts = [
+    ["Category", event.category],
     ["Date", formatDate(event.startsAt)],
     ["Time", `${formatTime(event.startsAt)} to ${formatTime(event.endsAt)}`],
     ["Venue", event.venue],
@@ -49,7 +50,7 @@ export default async function ResourcePage({ params }: Props) {
 
   return (
     <>
-      <Link href="/resources" className="font-medium text-brand hover:underline">
+      <Link href="/resources" className="font-medium text-link hover:underline">
         Back to all events
       </Link>
       <article className="mt-4 grid gap-8 md:grid-cols-[1fr_20rem] md:items-start">
@@ -73,12 +74,20 @@ export default async function ResourcePage({ params }: Props) {
             {started ? (
               <p className="mt-2 text-muted">This event has already started.</p>
             ) : full ? (
-              <p className="mt-2 text-muted">This event is fully booked. Seats reopen if someone cancels.</p>
+              <>
+                <p className="mt-2 text-muted">Join the waitlist and we book you automatically when seats free up.</p>
+                <Link href={`/dashboard?event=${event.id}`} className="btn mt-4 w-full">
+                  Join the waitlist
+                </Link>
+              </>
             ) : (
               <Link href={`/dashboard?event=${event.id}`} className="btn mt-4 w-full">
                 Reserve seats
               </Link>
             )}
+            <a href={`/api/resources/${event.id}/calendar`} className="btn-quiet mt-3 w-full">
+              Add to calendar
+            </a>
           </div>
         </aside>
       </article>

@@ -4,7 +4,10 @@
   --color-ink: #17233b;
   --color-muted: #556279;
   --color-paper: #f3f6fa;
+  --color-surface: #ffffff;
   --color-line: #d3dce8;
+  --color-link: #0b5394; /* brand as text; brand itself is for filled areas */
+  --color-night: #17233b; /* text on marigold, in both themes */
   --color-brand: #0b5394;
   --color-brand-dark: #083d6e;
   --color-marigold: #f5b83d;
@@ -14,6 +17,22 @@
   --color-ok-soft: #e3f3e9;
   --font-sans: var(--font-body), system-ui, sans-serif;
   --font-display: var(--font-heading), system-ui, sans-serif;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ink: #e8eef7;
+  --color-muted: #a3b1c6;
+  --color-paper: #0e1626;
+  --color-surface: #172236;
+  --color-line: #2c3b54;
+  --color-brand: #1560aa;
+  --color-brand-dark: #1a6dbf;
+  --color-link: #86bdf2;
+  --color-danger: #ff9e93;
+  --color-danger-soft: #3b1c1e;
+  --color-ok: #74d6a0;
+  --color-ok-soft: #143626;
 }
 
 @layer base {
@@ -26,7 +45,7 @@
     @apply font-display tracking-tight text-balance;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand;
+    @apply outline-2 outline-offset-2 outline-link;
   }
 }
 
@@ -35,12 +54,26 @@
     @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-quiet {
-    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-white px-5 font-semibold text-ink transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-5 font-semibold text-ink transition-colors hover:border-link hover:text-link disabled:cursor-not-allowed disabled:opacity-60;
   }
   .field {
-    @apply min-h-11 w-full rounded-lg border border-line bg-white px-3 text-ink aria-invalid:border-danger;
+    @apply min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-ink aria-invalid:border-danger;
+  }
+  .label {
+    @apply mb-1 block font-medium;
   }
   .panel {
-    @apply rounded-xl border border-line bg-white;
+    @apply rounded-xl border border-line bg-surface;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
   }
 }

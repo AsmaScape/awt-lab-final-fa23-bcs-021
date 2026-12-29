@@ -2,10 +2,19 @@
 
 import Link from "next/link";
 import { RequestError } from "@/lib/client";
-import { isOptimistic, useCreateBooking, useEvents, useMyBookings } from "@/lib/bookings";
+import {
+  useBookingNews,
+  useCancelBooking,
+  useCreateBooking,
+  useEvents,
+  useJoinWaitlist,
+  useLeaveWaitlist,
+  useMyBookings,
+  useMyWaitlist,
+} from "@/lib/bookings";
 import { formatDate } from "@/lib/format";
 import { BookingForm } from "./BookingForm";
-import { StatusBadge } from "./StatusBadge";
+import { BookingList } from "./BookingList";
 
 function LoadError({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const signedOut = error instanceof RequestError && error.status === 401;
@@ -27,8 +36,17 @@ function LoadError({ error, onRetry }: { error: Error; onRetry: () => void }) {
 
 export function BookingsPanel({ defaultEventId }: { defaultEventId?: string }) {
   const bookings = useMyBookings();
+  const waitlist = useMyWaitlist();
   const events = useEvents();
   const create = useCreateBooking();
+  const cancel = useCancelBooking();
+  const join = useJoinWaitlist();
+  const leave = useLeaveWaitlist();
+  useBookingNews(bookings.data);
+
+  const created = create.data?.data;
+  const active = bookings.data?.filter((b) => b.status === "pending" || b.status === "confirmed") ?? [];
+  const history = bookings.data?.filter((b) => b.status === "completed" || b.status === "cancelled") ?? [];
 
   return (
     <div className="mt-8 grid gap-8 md:grid-cols-[20rem_1fr] md:items-start">
@@ -45,49 +63,85 @@ export function BookingsPanel({ defaultEventId }: { defaultEventId?: string }) {
             events={events.data}
             defaultEventId={events.data.some((e) => e.id === defaultEventId) ? defaultEventId : ""}
             onSubmit={(input) => create.mutate(input)}
+            onJoinWaitlist={(input) => join.mutate(input, { onSuccess: () => create.reset() })}
+            joining={join.isPending}
             pending={create.isPending}
             error={create.error}
-            success={create.data && `Reserved ${create.data.data.seats} ${create.data.data.seats === 1 ? "seat" : "seats"} for ${create.data.data.eventTitle}. Staff will confirm it soon.`}
+            success={
+              created &&
+              `Reserved ${created.seats} ${created.seats === 1 ? "seat" : "seats"} for ${created.eventTitle}. Staff will confirm it soon.`
+            }
           />
         )}
       </section>
 
-      <section aria-labelledby="my-bookings">
-        <h2 id="my-bookings" className="text-xl font-bold">
-          Your reservations
-        </h2>
-        <div className="mt-4">
-          {bookings.isPending ? (
-            <div role="status">
-              <span className="sr-only">Loading your bookings…</span>
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="panel mb-3 h-20 motion-safe:animate-pulse" />
-              ))}
-            </div>
-          ) : bookings.isError ? (
-            <LoadError error={bookings.error} onRetry={() => bookings.refetch()} />
-          ) : bookings.data.length === 0 ? (
-            <p className="panel p-6 text-muted">You have no bookings yet. Choose an event in the form to make your first one.</p>
-          ) : (
-            <ul aria-label="Your bookings" className="space-y-3">
-              {bookings.data.map((booking) => (
-                <li
-                  key={booking.id}
-                  className={`panel flex flex-wrap items-center justify-between gap-3 p-4 ${isOptimistic(booking) ? "opacity-60" : ""}`}
-                >
+      <div className="space-y-8">
+        <section aria-labelledby="my-bookings">
+          <h2 id="my-bookings" className="text-xl font-bold">
+            Your reservations
+          </h2>
+          <div className="mt-4">
+            {bookings.isPending ? (
+              <div role="status">
+                <span className="sr-only">Loading your bookings…</span>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="panel mb-3 h-20 motion-safe:animate-pulse" />
+                ))}
+              </div>
+            ) : bookings.isError ? (
+              <LoadError error={bookings.error} onRetry={() => bookings.refetch()} />
+            ) : active.length === 0 ? (
+              <p className="panel p-6 text-muted">
+                {history.length === 0
+                  ? "You have no bookings yet. Choose an event in the form to make your first one."
+                  : "You have no active bookings."}
+              </p>
+            ) : (
+              <BookingList label="Your bookings" bookings={active} onCancel={(id) => cancel.mutate(id)} />
+            )}
+          </div>
+        </section>
+
+        {waitlist.isError && !bookings.isError && <LoadError error={waitlist.error} onRetry={() => waitlist.refetch()} />}
+        {waitlist.data && waitlist.data.length > 0 && (
+          <section aria-labelledby="my-waitlist">
+            <h2 id="my-waitlist" className="text-xl font-bold">
+              Waitlist
+            </h2>
+            <p className="mt-1 text-muted">We book you automatically when enough seats free up.</p>
+            <ul aria-label="Your waitlist" className="mt-4 space-y-3">
+              {waitlist.data.map((entry) => (
+                <li key={entry.id} className="panel flex flex-wrap items-center justify-between gap-3 border-dashed p-4">
                   <div>
-                    <p className="font-semibold">{booking.eventTitle}</p>
+                    <p className="font-semibold">{entry.eventTitle}</p>
                     <p className="text-sm text-muted">
-                      {formatDate(booking.eventStartsAt)}, {booking.seats} {booking.seats === 1 ? "seat" : "seats"}
+                      Number {entry.position} in line, {entry.seats} {entry.seats === 1 ? "seat" : "seats"}, {formatDate(entry.eventStartsAt)}
                     </p>
                   </div>
-                  {isOptimistic(booking) ? <span className="text-sm text-muted">Saving…</span> : <StatusBadge status={booking.status} />}
+                  <button
+                    type="button"
+                    disabled={leave.isPending}
+                    onClick={() => leave.mutate(entry.id)}
+                    aria-label={`Leave the waitlist for ${entry.eventTitle}`}
+                    className="btn-quiet px-3 text-sm"
+                  >
+                    Leave
+                  </button>
                 </li>
               ))}
             </ul>
-          )}
-        </div>
-      </section>
+          </section>
+        )}
+
+        {history.length > 0 && (
+          <details>
+            <summary className="min-h-11 cursor-pointer font-display text-xl font-bold">Past and cancelled ({history.length})</summary>
+            <div className="mt-3">
+              <BookingList label="Past and cancelled bookings" bookings={history} />
+            </div>
+          </details>
+        )}
+      </div>
     </div>
   );
 }

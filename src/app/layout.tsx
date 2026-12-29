@@ -13,9 +13,15 @@ export const metadata: Metadata = {
   description: "Find campus events at COMSATS University Islamabad and reserve your seats.",
 };
 
+const themeScript = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${heading.variable} ${body.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${heading.variable} ${body.variable}`}>
+      <head>
+        {/* Runs before the first paint, so a dark-mode visitor never sees a white flash. */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <Providers>
           <NavBar />

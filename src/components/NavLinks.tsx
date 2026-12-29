@@ -15,7 +15,7 @@ export function NavLinks() {
 
   const links = [
     { href: "/resources", label: "Events" },
-    ...(role === "staff" ? [{ href: "/staff", label: "Manage bookings" }] : [{ href: "/dashboard", label: "My bookings" }]),
+    ...(role === "staff" ? [{ href: "/staff", label: "Staff area" }] : [{ href: "/dashboard", label: "My bookings" }]),
   ];
 
   return (
@@ -26,7 +26,7 @@ export function NavLinks() {
           href={href}
           prefetch={href === "/resources" ? undefined : false} // protected pages: do not cache their redirects
           aria-current={pathname.startsWith(href) ? "page" : undefined}
-          className="flex min-h-11 items-center border-b-2 border-transparent font-medium hover:text-brand aria-[current=page]:border-marigold"
+          className="flex min-h-11 items-center border-b-2 border-transparent font-medium hover:text-link aria-[current=page]:border-marigold"
         >
           {label}
         </Link>
@@ -34,12 +34,12 @@ export function NavLinks() {
       {status === "authenticated" ? (
         <>
           <span className="text-muted">{session.user.name}</span>
-          <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="min-h-11 cursor-pointer font-medium text-brand hover:underline">
+          <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="min-h-11 cursor-pointer font-medium text-link hover:underline">
             Log out
           </button>
         </>
       ) : (
-        <Link href="/login" className="flex min-h-11 items-center font-medium text-brand hover:underline">
+        <Link href="/login" className="flex min-h-11 items-center font-medium text-link hover:underline">
           Log in
         </Link>
       )}

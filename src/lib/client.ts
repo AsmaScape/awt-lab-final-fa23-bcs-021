@@ -11,7 +11,7 @@ export class RequestError extends Error {
 }
 
 /** fetch() for the browser: parses JSON and throws RequestError with the API's own message. */
-export async function requestJson<T>(url: string, init?: { method: string; body: unknown }): Promise<T> {
+export async function requestJson<T>(url: string, init?: { method: string; body?: unknown }): Promise<T> {
   const res = await fetch(
     url,
     init && {
@@ -26,4 +26,12 @@ export async function requestJson<T>(url: string, init?: { method: string; body:
     throw new RequestError(res.status, error?.message ?? "Something went wrong. Please try again.", error?.details);
   }
   return json as T;
+}
+
+/** The most helpful text for an error: the field messages if the API sent them, else its message. */
+export function explain(error: Error): string {
+  const details = error instanceof RequestError ? error.details : undefined;
+  return Array.isArray(details) && details.length > 0
+    ? details.map((d: { field?: string; message: string }) => (d.field ? `${d.field}: ${d.message}` : d.message)).join(". ")
+    : error.message;
 }

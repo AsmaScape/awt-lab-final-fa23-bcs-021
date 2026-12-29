@@ -32,5 +32,6 @@ describe("BookingsPanel", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No seats left");
     await waitFor(() => expect(screen.queryByRole("list", { name: "Your bookings" })).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Join the waitlist for 1 seat" })).toBeInTheDocument();
   });
 });

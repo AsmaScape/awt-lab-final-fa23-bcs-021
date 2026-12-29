@@ -28,7 +28,7 @@ export default async function DashboardPage({ searchParams }: Props) {
       ) : (
         <p className="panel mt-6 p-6">
           Only students make bookings.{" "}
-          <Link href="/staff" className="font-medium text-brand underline">
+          <Link href="/staff" className="font-medium text-link underline">
             Manage student bookings
           </Link>
         </p>

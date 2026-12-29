@@ -35,10 +35,27 @@ const EVENTS = [
   ['Annual Tech Quiz', 'Auditorium B', 'Rapid-fire rounds on computing history, hardware and pop culture.', 70, 14, 16, 100],
 ];
 
+const CATEGORY = {
+  'Intro to Cloud Computing Seminar': 'Seminar',
+  'Web Technologies Workshop': 'Workshop',
+  'Career Fair Info Session': 'Career',
+  'Final Year Project Clinic': 'Career',
+  'Database Tuning Masterclass': 'Workshop',
+  'Mobile App Showcase': 'Social',
+  'Cyber Security Awareness Day': 'Seminar',
+  'UI/UX Design Sprint': 'Workshop',
+  'Machine Learning Reading Group': 'Social',
+  'Open Source Contribution Night': 'Workshop',
+  'Entrepreneurship Panel': 'Career',
+  'Inter-University Programming Contest': 'Competition',
+  'Photography Walk': 'Social',
+  'Annual Tech Quiz': 'Competition',
+};
+
 async function seed() {
   await migrate();
   const hash = await bcrypt.hash(PASSWORD, 10);
-  await pool.query('TRUNCATE reservations, events, users RESTART IDENTITY CASCADE');
+  await pool.query('TRUNCATE waitlist, reservations, events, users RESTART IDENTITY CASCADE');
   const ids = {};
   for (const u of USERS) {
     const { rows } = await pool.query(
@@ -49,8 +66,9 @@ async function seed() {
   }
   for (const [title, venue, description, days, start, end, capacity] of EVENTS) {
     await pool.query(
-      `INSERT INTO events (title, description, venue, starts_at, ends_at, capacity, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [title, description, venue, at(days, start), at(days, end), capacity, ids.staff1],
+      `INSERT INTO events (title, description, venue, starts_at, ends_at, capacity, created_by, category)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [title, description, venue, at(days, start), at(days, end), capacity, ids.staff1, CATEGORY[title]],
     );
   }
   // student2 already holds both clinic seats, so that event demonstrates "No seats left".
@@ -66,4 +84,4 @@ if (require.main === module) {
   seed().then(() => pool.end()).catch((err) => { console.error(err); process.exit(1); });
 }
 
-module.exports = { seed, PASSWORD };
+module.exports = { seed, PASSWORD, CATEGORY };

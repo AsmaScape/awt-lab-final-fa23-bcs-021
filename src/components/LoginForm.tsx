@@ -1,6 +1,7 @@
 "use client";
 
 import { getSession, signIn } from "next-auth/react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useHydrated } from "@/lib/useHydrated";
@@ -65,6 +66,12 @@ export function LoginForm() {
       <button className="btn w-full" disabled={pending || !hydrated}>
         {pending ? "Logging in…" : "Log in"}
       </button>
+      <p className="text-center text-muted">
+        New here?{" "}
+        <Link href="/register" className="font-medium text-link underline">
+          Create a student account
+        </Link>
+      </p>
     </form>
   );
 }

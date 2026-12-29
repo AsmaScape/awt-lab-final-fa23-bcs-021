@@ -5,8 +5,8 @@ export const dynamic = "force-static";
 
 const steps = [
   { title: "Find an event", text: "Search seminars, workshops and contests by name, topic or venue." },
-  { title: "Reserve seats", text: "Log in as a student and book up to 10 seats. You see at once if an event is full." },
-  { title: "Get confirmed", text: "Staff confirm your booking, and its status updates on your bookings page." },
+  { title: "Reserve seats", text: "Log in as a student and book up to 10 seats. If it is full, join the waitlist and get the next free seat." },
+  { title: "Show your ticket", text: "Once staff confirm your booking, you get a QR ticket to scan at the door." },
 ];
 
 export default function HomePage() {
@@ -19,7 +19,7 @@ export default function HomePage() {
           left, and reserve yours.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/resources" className="inline-flex min-h-12 items-center rounded-lg bg-marigold px-6 font-semibold text-ink hover:bg-white">
+          <Link href="/resources" className="inline-flex min-h-12 items-center rounded-lg bg-marigold px-6 font-semibold text-night hover:bg-white">
             Browse events
           </Link>
           <Link href="/dashboard" prefetch={false} className="inline-flex min-h-12 items-center rounded-lg border border-white/50 px-6 font-semibold hover:bg-white hover:text-brand">
@@ -32,7 +32,7 @@ export default function HomePage() {
         <h2 className="text-2xl font-bold">How it works</h2>
         <ol className="mt-5 grid gap-8 sm:grid-cols-3">
           {steps.map((step, i) => (
-            <li key={step.title} className="border-t-2 border-brand pt-4">
+            <li key={step.title} className="border-t-2 border-link pt-4">
               <h3 className="text-lg font-semibold">
                 {i + 1}. {step.title}
               </h3>

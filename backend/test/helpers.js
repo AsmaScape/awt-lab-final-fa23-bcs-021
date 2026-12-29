@@ -23,7 +23,7 @@ async function bootServer() {
   const { pool } = require('../src/db');
   const cache = require('../src/cache');
   const srv = await start({ port: 0 });
-  await pool.query('TRUNCATE reservations, events, users RESTART IDENTITY CASCADE');
+  await pool.query('TRUNCATE waitlist, reservations, events, users RESTART IDENTITY CASCADE');
   await cache.flushForTests();
   const base = `http://localhost:${srv.port}`;
   const api = () => request(base);

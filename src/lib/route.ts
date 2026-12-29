@@ -47,3 +47,6 @@ export async function requireRole(...roles: Role[]): Promise<string> {
   }
   return token;
 }
+
+/** Second argument of a Route Handler under a [id] folder. */
+export type IdParams = { params: Promise<{ id: string }> };

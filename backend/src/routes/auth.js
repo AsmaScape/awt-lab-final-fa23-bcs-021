@@ -17,13 +17,14 @@ router.post('/register', async (req, res) => {
   const hash = await bcrypt.hash(body.password, 10);
   try {
     const { rows } = await db.query(
-      `INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, 'student')
-       RETURNING id, name, email, role, created_at`,
-      [body.name, body.email, hash],
+      `INSERT INTO users (name, email, password_hash, role, username) VALUES ($1, $2, $3, 'student', $4)
+       RETURNING id, name, email, username, role, created_at`,
+      [body.name, body.email, hash, body.username ?? null],
     );
     const user = toUser(rows[0]);
     res.status(201).json({ user, token: signToken(user) });
   } catch (err) {
+    if (err.constraint === 'users_username_key') throw new HttpError(409, 'USERNAME_TAKEN', 'This username is already taken');
     if (err.code === '23505') throw new HttpError(409, 'EMAIL_TAKEN', 'An account with this email already exists');
     throw err;
   }

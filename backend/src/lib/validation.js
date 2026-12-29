@@ -3,9 +3,12 @@ const { HttpError, badRequest } = require('./errors');
 
 const isoDate = z.iso.datetime({ offset: true });
 
+const CATEGORIES = ['Seminar', 'Workshop', 'Career', 'Competition', 'Social'];
+
 const schemas = {
   register: z.object({
     name: z.string().trim().min(2).max(100),
+    username: z.string().trim().toLowerCase().regex(/^[a-z0-9_.-]{3,30}$/, 'Use 3 to 30 letters, numbers, dots, dashes or underscores').optional(),
     email: z.email().max(255).transform((e) => e.toLowerCase()),
     password: z.string().min(8).max(128),
   }),
@@ -25,6 +28,7 @@ const schemas = {
     .object({
       title: z.string().trim().min(3).max(200),
       description: z.string().max(5000).default(''),
+      category: z.enum(CATEGORIES).default('Seminar'),
       venue: z.string().trim().min(2).max(200),
       startsAt: isoDate,
       endsAt: isoDate,
@@ -35,6 +39,7 @@ const schemas = {
     .object({
       title: z.string().trim().min(3).max(200),
       description: z.string().max(5000),
+      category: z.enum(CATEGORIES),
       venue: z.string().trim().min(2).max(200),
       startsAt: isoDate,
       endsAt: isoDate,
@@ -52,7 +57,17 @@ const schemas = {
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(10),
     q: z.string().trim().max(100).default(''),
+    category: z.enum(CATEGORIES).optional(),
+    sort: z.enum(['date', 'seats', 'title']).default('date'),
+    available: z.enum(['1']).optional(),
   }),
+  bookingQuery: z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(5000).default(200),
+    q: z.string().trim().max(100).default(''),
+    status: z.enum(['pending', 'confirmed', 'completed', 'cancelled']).optional(),
+  }),
+  checkIn: z.object({ code: z.string().trim().toUpperCase().regex(/^[0-9A-F]{10}$/, 'A ticket code has 10 characters') }),
   createBooking: z.object({ resourceId: z.uuid(), seats: z.int().min(1).max(10).default(1) }),
   uuid: z.uuid(),
 };
@@ -74,4 +89,7 @@ function parseId(value, what = 'id') {
   return result.data;
 }
 
-module.exports = { schemas, parse, parseId };
+/** Turn user text into a LIKE pattern in which % and _ are literal. */
+const likePattern = (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+
+module.exports = { schemas, parse, parseId, likePattern };

@@ -7,6 +7,7 @@ const toEvent = (r) =>
     id: r.id,
     title: r.title,
     description: r.description,
+    category: r.category,
     venue: r.venue,
     startsAt: r.starts_at,
     endsAt: r.ends_at,
@@ -27,6 +28,9 @@ const toReservation = (r) =>
     status: r.status,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
+    ticketCode: r.ticket_code,
+    fromWaitlist: r.from_waitlist,
+    ...(r.event_venue !== undefined && { eventVenue: r.event_venue, eventEndsAt: r.event_ends_at }),
     ...(r.event_title !== undefined && { eventTitle: r.event_title, eventStartsAt: r.event_starts_at }),
     ...(r.student_name !== undefined && { studentName: r.student_name, studentEmail: r.student_email }),
   };

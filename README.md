@@ -16,6 +16,26 @@ Variant: last digit 1, 1 mod 4 = **Variant 1**. Resource (A) = Event, Booking (B
 | `evidence/` | Test, log and page evidence |
 | `DECISIONS.md` | Rendering strategy for each page |
 
+## Features
+
+**Students**
+- Search events, filter by category and free seats, and sort
+- Sign up, reserve seats (optimistic update) and cancel a booking
+- Join the waitlist of a full event and get booked automatically when seats free up
+- QR ticket for each confirmed booking, to print or show at the door
+- Add an event to a calendar (.ics)
+- Notifications when staff confirm or cancel a booking
+
+**Staff**
+- Search bookings, filter by status, change status, export CSV
+- Create, edit and delete events
+- Check in tickets; each ticket works once
+- Insights: seats reserved, bookings per day, fullest events, waitlists
+
+**Everywhere**
+- Light and dark mode, phone to desktop layouts, keyboard and screen reader support
+- Lint, type check and all tests run on GitHub Actions for every push
+
 ## Run it locally
 
 Needs Node.js 20.9+ and Docker.
@@ -72,4 +92,17 @@ Two Vercel projects are deployed from this repository: the Next.js app (root fol
 
 ## Changes to the midterm API
 
-The midterm used `/events` and `/reservations` with email login. The exam contract is added next to them and shares the same booking rules (`backend/src/services/reservations.js`). `GET /api/v1/bookings` (staff only) is one addition to the contract: staff need to see bookings before they can change their status.
+The midterm used `/events` and `/reservations` with email login. The exam contract is added next to them and shares the same booking rules (`backend/src/services/reservations.js`). 
+
+Routes added to the contract:
+
+| Method and path | Who | Purpose |
+|---|---|---|
+| `GET /resources?category=&sort=&available=` | public | Extra filters |
+| `GET /bookings?q=&status=&page=&limit=` | staff | List bookings |
+| `GET /bookings/:id`, `DELETE /bookings/:id` | student | View or cancel their own booking |
+| `POST /bookings/check-in` | staff | Admit a ticket |
+| `GET /waitlist/mine`, `POST /waitlist`, `DELETE /waitlist/:id` | student | Waitlist |
+| `GET /insights` | staff | Figures for the insights page |
+
+Staff create, edit and delete events through the midterm's `/events` routes.

@@ -18,7 +18,7 @@ test("student1 logs in, creates a booking and sees it in the list", async ({ pag
   await login(page, "student1");
   await expect(page.getByRole("heading", { name: "My bookings" })).toBeVisible();
 
-  const mine = page.getByRole("listitem").filter({ hasText: "Mobile App Showcase" });
+  const mine = page.getByRole("list", { name: "Your bookings" }).getByRole("listitem").filter({ hasText: "Mobile App Showcase" });
   await expect(page.getByLabel("Event", { exact: true })).toBeVisible();
   await expect(page.getByText("Loading your bookings…")).toHaveCount(0);
   const before = await mine.count();
@@ -44,7 +44,7 @@ test("a full event shows the API's 409 message and the booking is rolled back", 
   await chooseEvent(page, "Final Year Project Clinic");
   await page.getByRole("button", { name: "Reserve seats" }).click();
   await expect(page.getByRole("form").getByRole("alert")).toContainText("No seats left");
-  await expect(page.getByRole("listitem").filter({ hasText: "Final Year Project Clinic" })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Your bookings" }).getByText("Final Year Project Clinic")).toHaveCount(0);
 });
 
 test("/staff is closed to students and open to staff", async ({ page }) => {
