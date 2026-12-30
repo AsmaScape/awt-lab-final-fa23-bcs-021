@@ -6,7 +6,6 @@ Variant: last digit 1, 1 mod 4 = **Variant 1**. Resource (A) = Event, Booking (B
 
 - **Live site:** https://awt-lab-final-fa23-bcs-021.vercel.app
 - **Live health check:** https://awt-lab-final-fa23-bcs-021.vercel.app/api/health
-- **API:** https://awt-final-api-fa23-bcs-021.vercel.app/api/v1/resources
 
 | Folder | Contents |
 |---|---|
