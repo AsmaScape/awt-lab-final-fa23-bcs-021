@@ -58,7 +58,8 @@ test("/staff is closed to students and open to staff", async ({ page }) => {
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
   expect((await page.request.get("/api/staff/bookings")).status()).toBe(401);
-  await page.goto("/login");
+  await page.getByRole("link", { name: "Staff login" }).first().click();
+  await expect(page.getByRole("button", { name: "Log in as staff" })).toBeVisible();
   await login(page, "staff1");
   await expect(page.getByRole("heading", { name: "Manage bookings" })).toBeVisible();
 

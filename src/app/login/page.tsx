@@ -9,7 +9,7 @@ export default function LoginPage() {
   return (
     <div className="mx-auto max-w-sm">
       <h1 className="text-3xl font-bold">Log in</h1>
-      <p className="mt-2 text-muted">Use your campus username to book seats or manage bookings.</p>
+      <p className="mt-2 text-muted">Choose your account type, then use your campus username.</p>
       <Suspense>
         <LoginForm />
       </Suspense>

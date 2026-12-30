@@ -43,6 +43,9 @@ export function NavLinks() {
           <Link href="/login" className="flex min-h-11 items-center font-medium text-link hover:underline">
             Log in
           </Link>
+          <Link href="/login?as=staff" className="flex min-h-11 items-center font-medium text-link hover:underline">
+            Staff login
+          </Link>
           <Link href="/register" className="flex min-h-9 items-center rounded-lg bg-brand px-3 font-semibold text-white hover:bg-brand-dark">
             Sign up
           </Link>

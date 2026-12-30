@@ -31,6 +31,10 @@ export default function HomePage() {
           <Link href="/register" className="font-semibold text-white underline">
             Create a student account
           </Link>
+          {" · "}
+          <Link href="/login?as=staff" className="font-semibold text-white underline">
+            Staff login
+          </Link>
         </p>
       </section>
 
